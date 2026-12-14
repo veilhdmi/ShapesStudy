@@ -59,3 +59,12 @@ Self-test: open `index.html?selftest`. It renders the head at known poses and li
 ### Notes
 
 - The model is about 1M triangles. Each light that casts shadows renders it again, so turn shadows off on fill lights if the frame rate drops.
+
+## License
+
+The code is licensed under the [GNU General Public License v3.0](LICENSE): you can use, study, share and modify
+it, and any version you distribute must stay open under the same license.
+
+The bundled 3D model is not covered by that license. It is "planes of the head Asaro" by IdonKorch, licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see
+[`krita-plugin/shapes_study/models/CREDITS.txt`](krita-plugin/shapes_study/models/CREDITS.txt).

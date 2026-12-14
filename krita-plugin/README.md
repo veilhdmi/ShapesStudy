@@ -67,3 +67,7 @@ To rebuild it (Blender installed):
 ```
 blender --background --factory-startup --python dev/blender_planar.py -- ../planes_of_the_head_asaro.glb out 12 --pre 20000
 ```
+
+## License
+
+Code: [GPL-3.0](../LICENSE). Bundled model: CC BY 4.0 (see `shapes_study/models/CREDITS.txt`).
