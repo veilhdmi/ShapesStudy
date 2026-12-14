@@ -1,5 +1,5 @@
 <h3>ShapesStudy</h3>
-<p>A lit 3D planes-of-the-head reference that lives in a docker. Open it from
+<p>A lit 3D planes-of-the-head (and skull) reference that lives in a docker. Open it from
 <b>Settings &gt; Dockers &gt; ShapesStudy</b>.</p>
 
 <h4>Viewport</h4>
@@ -10,7 +10,12 @@
   <li>While something changes you see a quick, pixelated preview; the sharp image appears as soon as you stop.
       Nothing is computed while the docker is idle.</li>
   <li><b>Send to layer</b> adds the current view to your document as a new layer with a transparent background
-      (8-bit RGB documents).</li>
+      (8-bit RGB documents). Guides that are on are included.</li>
+  <li><b>Model menu</b> (next to Send to layer): the planes head, the skull, or the last OBJ you loaded.</li>
+  <li><b>Guides</b>: proportion guides on the head: a box around it, the thirds (hairline, brow, nose, chin)
+      and the cranium circles on its sides. Solid lines are on the sides of the box that face you, dashed lines
+      are behind it. The skull has no guides, so the switch is off for it.</li>
+  <li>The <b>arrow button</b> hides the tabs to leave more room for the head.</li>
 </ul>
 
 <h4>Tabs</h4>
@@ -19,14 +24,17 @@
       The light ball shows each light relative to your view: inside the ball is in front of the head,
       the dashed outer ring is behind it (rim light).</li>
   <li><b>Pose</b>: turn, look up and tilt the head, camera angles and lens (perspective).</li>
-  <li><b>Look</b>: color, grayscale or tones (2 tones = notan), contrast, colors, and the 3D model.</li>
+  <li><b>Look</b>: color, grayscale or tones (2 tones = notan), contrast, colors, and your own 3D model.</li>
 </ul>
 
 <h4>Your own model</h4>
 <p><b>Look &gt; Load OBJ…</b> accepts any Wavefront OBJ. Low-poly works best: up to about 5,000 faces.
-In Blender, add a Decimate modifier and export with Forward -Z, Up Y.</p>
+In Blender, add a Decimate modifier and export with Forward -Z, Up Y. It then appears in the model menu.</p>
 
 <h4>Credits</h4>
 <p>Default model: "planes of the head Asaro" by IdonKorch
 (<a href="https://sketchfab.com/3d-models/planes-of-the-head-asaro-a8949dea30ad48f5936c6c5848674858">Sketchfab</a>),
 licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified into 2,565 flat planes.</p>
+<p>Skull: "Skull Planes" by dorodo
+(<a href="https://sketchfab.com/3d-models/skull-planes-2363b34481234eab996d6a5c3f7ee3fa">Sketchfab</a>),
+licensed <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>, simplified to 2,744 faces.</p>

@@ -1,7 +1,7 @@
 """Planar simplification of a planes-of-the-head model with Blender (run headless).
 
     blender --background --factory-startup --python dev/blender_planar.py -- MODEL.glb OUT_DIR ANGLE [ANGLE ...]
-        [--pre TRIANGLES] [--blend FILE.blend]
+        [--pre TRIANGLES] [--turn DEGREES] [--blend FILE.blend]
 
 For each angle (degrees), faces that meet at less than that angle are merged into one flat
 polygon ("Decimate > Planar" in Blender), so the shadows follow the real plane edges instead
@@ -10,30 +10,41 @@ and optionally a .blend with every version side by side to inspect in Blender.
 
 --pre first reduces the model to that many triangles with the regular (collapse) decimator,
 which removes sculpting noise that would otherwise survive as many tiny planes.
+An angle of 0 skips the planar step: the (pre-reduced) triangles are written as they are,
+which suits smooth models better than plane merging.
+--turn rotates the model around the vertical axis (degrees) for models that do not face the front.
 """
+import json
 import math
 import os
+import struct
 import sys
 import time
 
 import bmesh
 import bpy
+from mathutils import Matrix
 
-HEADER = [
-    'planes of the head Asaro - planar simplification ({detail})',
-    'Author: IdonKorch (https://sketchfab.com/hellneroooo93)',
-    'License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
-    'Source: https://sketchfab.com/3d-models/planes-of-the-head-asaro-a8949dea30ad48f5936c6c5848674858',
-]
+def glb_credits(path):
+    """Title, author, license and source that Sketchfab stores in a glb's asset extras."""
+    with open(path, 'rb') as handle:
+        data = handle.read()
+    size = struct.unpack('<I', data[12:16])[0]
+    extras = json.loads(data[20:20 + size]).get('asset', {}).get('extras', {})
+    return [f'{extras.get("title", os.path.splitext(os.path.basename(path))[0])}'
+            ' - planar simplification ({detail})',
+            f'Author: {extras.get("author", "unknown")}',
+            f'License: {extras.get("license", "unknown")}',
+            f'Source: {extras.get("source", "unknown")}']
 
 
 def parse_args():
     argv = sys.argv[sys.argv.index('--') + 1:]
-    opts = {'pre': None, 'blend': None}
+    opts = {'pre': None, 'blend': None, 'turn': None}
     rest = []
     i = 0
     while i < len(argv):
-        if argv[i] in ('--pre', '--blend'):
+        if argv[i] in ('--pre', '--blend', '--turn'):
             opts[argv[i][2:]] = argv[i + 1]
             i += 2
         else:
@@ -97,16 +108,18 @@ def collapse(bm, triangles):
 
 def planar(bm, angle_deg):
     out = bm.copy()
+    if angle_deg <= 0:
+        return out
     bmesh.ops.dissolve_limit(out, angle_limit=math.radians(angle_deg), use_dissolve_boundaries=False,
                              verts=out.verts, edges=out.edges)
     return out
 
 
-def write_obj(bm, path, detail):
+def write_obj(bm, path, detail, header):
     """OBJ with n-gons, converted from Blender's Z-up to Y-up / face +Z (the glTF orientation)."""
     bm.verts.index_update()
     with open(path, 'w', encoding='utf-8', newline='\n') as out:
-        for line in HEADER:
+        for line in header:
             out.write('# ' + line.format(detail=detail) + '\n')
         for v in bm.verts:
             x, y, z = v.co
@@ -121,6 +134,9 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     t = time.time()
     base = import_joined(model)
+    if opts['turn']:
+        bmesh.ops.rotate(base, verts=base.verts, cent=(0.0, 0.0, 0.0),
+                         matrix=Matrix.Rotation(math.radians(float(opts['turn'])), 3, 'Z'))
     original = base.copy() if opts['blend'] else None
     print(f'IMPORT {len(base.faces):,} faces, {len(base.verts):,} verts in {time.time() - t:.1f} s')
     if opts['pre']:
@@ -134,9 +150,9 @@ def main():
         t = time.time()
         bm = planar(base, angle)
         tris = sum(len(f.verts) - 2 for f in bm.faces)
-        detail = f'{angle:g} degrees' + (f', pre-reduced to {int(opts["pre"]):,} triangles' if opts['pre'] else '')
+        detail = (f'{angle:g} degrees' if angle > 0 else 'triangles only') + (f', pre-reduced to {int(opts["pre"]):,} triangles' if opts['pre'] else '')
         path = os.path.join(out_dir, f'planar_{angle:g}.obj')
-        write_obj(bm, path, detail)
+        write_obj(bm, path, detail, glb_credits(model))
         print(f'ANGLE {angle:5.1f}: {len(bm.faces):6,} planes, {tris:7,} triangles, {len(bm.verts):6,} verts '
               f'in {time.time() - t:5.1f} s -> {path}')
         if opts['blend']:
@@ -146,7 +162,7 @@ def main():
 
     if opts['blend']:
         # The original sits at the origin; the versions are lined up to its right.
-        ref = bpy.data.collections.new('Original (1M triangles)')
+        ref = bpy.data.collections.new(f'Original ({sum(len(f.verts) - 2 for f in original.faces):,} triangles)')
         bpy.context.scene.collection.children.link(ref)
         bm_to_object(original, 'Original model', ref)
         if opts['pre']:

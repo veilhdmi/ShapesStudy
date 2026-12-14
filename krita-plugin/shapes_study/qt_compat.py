@@ -49,6 +49,8 @@ ALIGN_RIGHT = enum(Qt, 'AlignmentFlag', 'AlignRight')
 ALIGN_VCENTER = enum(Qt, 'AlignmentFlag', 'AlignVCenter')
 TRANSPARENT = enum(Qt, 'GlobalColor', 'transparent')
 WAIT_CURSOR = enum(Qt, 'CursorShape', 'WaitCursor')
+UP_ARROW = enum(Qt, 'ArrowType', 'UpArrow')
+DOWN_ARROW = enum(Qt, 'ArrowType', 'DownArrow')
 
 ANTIALIAS = enum(QtGui.QPainter, 'RenderHint', 'Antialiasing')
 SMOOTH_PIXMAP = enum(QtGui.QPainter, 'RenderHint', 'SmoothPixmapTransform')
@@ -60,6 +62,7 @@ FMT_ARGB32_PRE = enum(QtGui.QImage, 'Format', 'Format_ARGB32_Premultiplied')
 SP_EXPANDING = enum(QtWidgets.QSizePolicy, 'Policy', 'Expanding')
 SP_FIXED = enum(QtWidgets.QSizePolicy, 'Policy', 'Fixed')
 SP_PREFERRED = enum(QtWidgets.QSizePolicy, 'Policy', 'Preferred')
+ADJUST_TO_MIN_LENGTH = enum(QtWidgets.QComboBox, 'SizeAdjustPolicy', 'AdjustToMinimumContentsLengthWithIcon')
 
 
 def event_xy(event):

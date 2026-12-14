@@ -1,6 +1,7 @@
 # ShapesStudy
 
-Free drawing-reference tools: a lit 3D planes-of-the-head model that you can pose and light next to your canvas.
+Free drawing-reference tools: a lit 3D planes-of-the-head model (and a skull) that you can pose and light next to
+your canvas, with optional proportion guides.
 
 | Part | What it is |
 | --- | --- |
@@ -65,6 +66,8 @@ Self-test: open `index.html?selftest`. It renders the head at known poses and li
 The code is licensed under the [GNU General Public License v3.0](LICENSE): you can use, study, share and modify
 it, and any version you distribute must stay open under the same license.
 
-The bundled 3D model is not covered by that license. It is "planes of the head Asaro" by IdonKorch, licensed
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see
+The 3D models are not covered by that license. The bundled head is "planes of the head Asaro" by IdonKorch,
+licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The skull is "Skull Planes" by dorodo, licensed
+[CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/): its simplified version is only built locally and is
+not part of this repository. See
 [`krita-plugin/shapes_study/models/CREDITS.txt`](krita-plugin/shapes_study/models/CREDITS.txt).

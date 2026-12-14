@@ -8,9 +8,10 @@ from math import acos, atan2, cos, sin, pi, hypot, sqrt
 
 from .qt_compat import (QtCore, QtGui, QtWidgets, Signal, LEFT, RIGHT, MIDDLE, SHIFT, DASH_LINE, NO_BRUSH,
                         HORIZONTAL, ALIGN_RIGHT, ALIGN_VCENTER, ANTIALIAS, SMOOTH_PIXMAP, FMT_ARGB32_PRE,
-                        TRANSPARENT, SP_EXPANDING, WAIT_CURSOR, event_xy, device_pixel_ratio)
+                        TRANSPARENT, SP_EXPANDING, WAIT_CURSOR, ADJUST_TO_MIN_LENGTH, UP_ARROW, DOWN_ARROW, event_xy,
+                        device_pixel_ratio)
 from . import vec as V
-from .mesh import default_head, load_obj
+from .mesh import builtin_models, load_builtin, load_obj
 from .render import Scene, Renderer, PRESETS, MAX_LIGHTS
 
 IDLE_MS = 180          # after this long without changes, the draft frame is replaced by a final one
@@ -343,9 +344,13 @@ class StudioPanel(QtWidgets.QWidget):
         if path and os.path.isfile(path):
             try:
                 mesh = load_obj(path)
-            except (OSError, ValueError):
+            except (OSError, ValueError, IndexError):
                 mesh = None
-        self.scene = Scene(mesh or default_head())
+        custom = ui_state.get('custom_path')
+        if mesh is not None:
+            custom = mesh.source
+        self._custom_path = custom if isinstance(custom, str) and os.path.isfile(custom) else None  # user's OBJ
+        self.scene = Scene(mesh or load_builtin(scene_state.get('model_key') or 'head'))
         if scene_state:
             self.scene.load_dict(scene_state)
 
@@ -373,11 +378,19 @@ class StudioPanel(QtWidgets.QWidget):
         else:
             self.send_button.setToolTip('Adds the current view as a new layer (transparent background).')
             self.send_button.clicked.connect(self._send)
-        self.toggle_button = QtWidgets.QPushButton()
+        self.model_combo = QtWidgets.QComboBox()
+        self.model_combo.setToolTip('3D model')
+        self.model_combo.setMinimumContentsLength(5)
+        self.model_combo.setSizeAdjustPolicy(ADJUST_TO_MIN_LENGTH)
+        self.model_combo.activated.connect(self._pick_from_combo)
+        self.guides_check = QtWidgets.QCheckBox('Guides')
+        self.guides_check.toggled.connect(self._set_guides)
+        self.toggle_button = QtWidgets.QToolButton()
         self.toggle_button.setCheckable(True)
         self.toggle_button.toggled.connect(self._toggle_controls)
         row.addWidget(self.send_button)
-        row.addStretch(1)
+        row.addWidget(self.model_combo, 1)
+        row.addWidget(self.guides_check)
         row.addWidget(self.toggle_button)
         root.addLayout(row)
 
@@ -525,15 +538,13 @@ class StudioPanel(QtWidgets.QWidget):
         v.addWidget(self.model_label)
         models = QtWidgets.QHBoxLayout()
         load_button = QtWidgets.QPushButton('Load OBJ…')
-        load_button.setToolTip('A low-poly model works best (up to ~5,000 faces).')
+        load_button.setToolTip('A low-poly model works best (up to ~5,000 faces).\n'
+                               'Bundled models are in the menu next to "Send to layer".')
         load_button.clicked.connect(self._pick_model)
-        builtin_button = QtWidgets.QPushButton('Default')
-        builtin_button.setToolTip('Back to the bundled planes head.')
-        builtin_button.clicked.connect(self._use_builtin)
         turn_button = QtWidgets.QPushButton('Turn 90°')
         turn_button.setToolTip('Fix a model that does not face the front.')
         turn_button.clicked.connect(self._turn_model)
-        for b in (load_button, builtin_button, turn_button):
+        for b in (load_button, turn_button):
             models.addWidget(b)
         v.addLayout(models)
         self.stats_check = QtWidgets.QCheckBox('Show render stats')
@@ -589,6 +600,31 @@ class StudioPanel(QtWidgets.QWidget):
             text += '\nHeavy model: decimate it to about 5,000 faces (Blender: Decimate modifier) ' \
                     'for smooth rotation.'
         self.model_label.setText(text)
+
+        # Model menu: the bundled models, plus the user's own OBJ once one was loaded.
+        self.model_combo.blockSignals(True)
+        self.model_combo.clear()
+        for key, name in builtin_models():
+            self.model_combo.addItem(name, 'builtin:' + key)
+        if self._custom_path:
+            name = os.path.splitext(os.path.basename(self._custom_path))[0]
+            self.model_combo.addItem(f'{name} (OBJ)', 'file:' + self._custom_path)
+        current = 'file:' + mesh.source if mesh.source else 'builtin:' + (mesh.key or '')
+        index = self.model_combo.findData(current)
+        if index < 0:  # the fallback head built in code
+            self.model_combo.addItem(mesh.name, current)
+            index = self.model_combo.count() - 1
+        self.model_combo.setCurrentIndex(index)
+        self.model_combo.blockSignals(False)
+
+        has_guides = mesh.guides is not None
+        self.guides_check.blockSignals(True)
+        self.guides_check.setEnabled(has_guides)
+        self.guides_check.setChecked(has_guides and self.scene.show_guides)
+        self.guides_check.blockSignals(False)
+        self.guides_check.setToolTip('Proportion guides: head box, thirds and cranium circles.\n'
+                                     'Dashed lines are hidden behind the box.' if has_guides
+                                     else 'This model has no proportion guides.')
 
     # --- edits --------------------------------------------------------------
     def _changed(self, interactive=True):
@@ -690,12 +726,31 @@ class StudioPanel(QtWidgets.QWidget):
         except (OSError, ValueError, IndexError) as exc:
             QtWidgets.QApplication.restoreOverrideCursor()
             QtWidgets.QMessageBox.warning(self, 'ShapesStudy', f'Could not load the model:\n{exc}')
+            self._sync_model()  # back to the model that is still shown
             return
         QtWidgets.QApplication.restoreOverrideCursor()
+        self._custom_path = mesh.source
         self._set_mesh(mesh)
 
-    def _use_builtin(self):
-        self._set_mesh(default_head())
+    def _pick_from_combo(self, index):
+        data = self.model_combo.itemData(index) or ''
+        kind, _, value = data.partition(':')
+        mesh = self.scene.mesh
+        if (kind == 'file' and value == mesh.source) or (kind == 'builtin' and value == mesh.key):
+            return
+        if kind == 'file':
+            self.load_model(value)
+        elif kind == 'builtin':
+            QtWidgets.QApplication.setOverrideCursor(QtGui.QCursor(WAIT_CURSOR))
+            try:
+                mesh = load_builtin(value)
+            finally:
+                QtWidgets.QApplication.restoreOverrideCursor()
+            self._set_mesh(mesh)
+
+    def _set_guides(self, on):
+        self.scene.show_guides = bool(on)
+        self._changed(interactive=False)
 
     def _set_mesh(self, mesh):
         self.scene.mesh = mesh
@@ -710,7 +765,8 @@ class StudioPanel(QtWidgets.QWidget):
 
     def _toggle_controls(self, hidden):
         self.tabs.setVisible(not hidden)
-        self.toggle_button.setText('Show controls' if hidden else 'Hide controls')
+        self.toggle_button.setArrowType(UP_ARROW if hidden else DOWN_ARROW)
+        self.toggle_button.setToolTip('Show controls' if hidden else 'Hide controls')
         self._schedule_save()
 
     def _stats_toggled(self, on):
@@ -740,7 +796,7 @@ class StudioPanel(QtWidgets.QWidget):
             return
         data = {'v': STATE_VERSION, 'scene': self.scene.to_dict(),
                 'ui': {'tab': self.tabs.currentIndex(), 'stats': self.stats_check.isChecked(),
-                       'controls': not self.toggle_button.isChecked()}}
+                       'controls': not self.toggle_button.isChecked(), 'custom_path': self._custom_path}}
         try:
             self._store.save(data)
         except Exception:  # settings are a convenience; never break the docker over them
