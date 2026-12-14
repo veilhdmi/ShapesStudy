@@ -1,0 +1,9 @@
+planes_head.obj
+
+"planes of the head Asaro" by IdonKorch
+https://sketchfab.com/3d-models/planes-of-the-head-asaro-a8949dea30ad48f5936c6c5848674858
+Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Changes: reduced from 1,023,640 triangles to 20,000 (Blender collapse decimation), then faces
+meeting at less than 12 degrees merged into flat planes (Blender planar decimation): 2,565 planes.
+Duplicate vertices welded, materials and normals removed.
