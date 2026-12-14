@@ -60,7 +60,7 @@ def bench(args):
         image = renderer.render(w if quality == 'final' else w // 2, h if quality == 'final' else h // 2, quality)
         st = renderer.stats
         print(f'  {label:<34} {quality:<5} shade {st["shade_ms"]:6.1f} ms  draw {st["draw_ms"]:6.1f} ms  '
-              f'total {st["total_ms"]:6.1f} ms  faces {st["faces"]}  pieces {st["pieces"]}')
+              f'total {st["total_ms"]:6.1f} ms  faces {st["faces"]}')
         if save:
             image.save(os.path.join(args.out, f'{label.replace(" ", "_").replace("/", "-")}_{quality}.png'))
 
@@ -73,7 +73,7 @@ def bench(args):
         run(f'orbit az{az}', 'draft', save=False)
     scene.az = 35
     run('rembrandt three-quarter', 'final')
-    print('Light drag (shadows recomputed):')
+    print('Light drag (shading recomputed):')
     for i in range(3):
         scene.lights[0].dir = (scene.lights[0].dir[0] + 0.05, scene.lights[0].dir[1], scene.lights[0].dir[2])
         run(f'light drag {i}', 'draft', save=False)

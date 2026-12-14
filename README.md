@@ -1,73 +1,111 @@
-# ShapesStudy
+# ShapesStudy for Krita
 
-Free drawing-reference tools: a lit 3D planes-of-the-head model (and a skull) that you can pose and light next to
-your canvas, with optional proportion guides.
+A free Krita docker that shows a lit 3D planes-of-the-head reference next to your canvas. It is written for modest
+PCs: pure Python and QPainter, no OpenGL, no browser and no extra installs.
 
-| Part | What it is |
+<!-- Demo images: put three screenshots in docs/ with these names (PNG, or change the extension here). -->
+<table>
+  <tr>
+    <td><img src="docs/demo-1.png" alt="Demo 1" width="100%"></td>
+    <td><img src="docs/demo-2.png" alt="Demo 2" width="100%"></td>
+    <td><img src="docs/demo-3.png" alt="Demo 3" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center">Caption 1</td>
+    <td align="center">Caption 2</td>
+    <td align="center">Caption 3</td>
+  </tr>
+</table>
+
+- **Lighting:** lighting styles (Rembrandt, Loop, Split…), up to 6 lights, and a light ball to aim them.
+- **Pose and camera:** turn, look up and tilt the head, camera angles and lens.
+- **Look:** color, grayscale or tones (2 tones = notan), contrast, plaster and background colors.
+- **Models:** a menu next to "Send to layer" switches between the planes head, a skull and your own OBJ.
+- **Proportion guides:** a box around the head with the thirds (hairline, brow, nose base, chin) and the cranium
+  circles on its sides. They follow the head pose, and lines hidden behind the box are dashed.
+- **Send to layer:** adds the current view to your document as a new layer with a transparent background.
+
+## Install
+
+1. Download `shapes_study.zip` from the [Releases](../../releases) page, or build it with
+   `python krita-plugin/dev/build_zip.py` (it is written to `krita-plugin/dist/`).
+2. In Krita: **Tools > Scripts > Import Python Plugin from File…** and pick the zip.
+3. Accept enabling the plugin (or enable it in **Settings > Configure Krita > Python Plugin Manager**).
+4. Restart Krita, then open **Settings > Dockers > ShapesStudy**.
+
+Works with Krita 5.x (PyQt5) and Krita 6.x (PyQt6).
+
+## How it stays light
+
+- **No idle work.** It renders only when something changes. There is no animation loop.
+- **Progressive frames.** While you drag, it draws a half-resolution draft without antialiasing. Once you stop for
+  180 ms, it draws one sharp frame.
+- **Staged caches.** Head pose → shading → camera projection. Orbiting the camera only redoes the projection.
+- **Flat planes, no cast shadows.** Every plane gets one tone from its angle to the lights, as in a plaster planes
+  study, so moving a light only recomputes one color per plane.
+- **A model made of planes.** The 1M-triangle head sculpture is first reduced to 20,000 triangles, then every group
+  of faces that meet at less than 12° is merged into one flat polygon (Blender's planar decimation): 2,565 planes.
+  Each plane is drawn as one convex face, or as convex pieces that share the plane's normal (one tone per plane).
+
+Measured outside Krita (`krita-plugin/dev/preview.py --bench`; the numbers vary between runs):
+
+| Action | Time per frame |
 | --- | --- |
-| [`krita-plugin/`](krita-plugin/README.md) | **A Krita docker.** Pure Python, no browser, no OpenGL, about 17 MB of RAM. Its model is included, so the zip is all you need. |
-| `index.html` + `launch.ps1` | A desktop viewer (Three.js in an always-on-top Edge window) that floats over any painting app, with photo matching. Windows only. |
+| Orbit the camera (draft) | 8–9 ms |
+| Drag a light (draft) | about 13 ms |
+| Sharp frame after you stop | 13–22 ms |
+| Extra memory | about 13 MB |
 
-## Desktop viewer
+## Your own model
 
-A single-file 3D viewer built as a drawing reference tool. It uses Three.js from a CDN, so there is nothing to
-install, but you need an internet connection to load the library.
+**Look > Load OBJ…** accepts any Wavefront OBJ. Low-poly works best: up to about 5,000 faces. In Blender, add a
+Decimate modifier and export with Forward -Z, Up Y. A model can bring its own guides in a `<name>.guides.json` file
+next to the OBJ (see `krita-plugin/dev/blender_guides.py`).
 
-The 3D model is not in this repository. Download "planes of the head Asaro" by IdonKorch from
-[Sketchfab](https://sketchfab.com/3d-models/planes-of-the-head-asaro-a8949dea30ad48f5936c6c5848674858)
-(CC BY 4.0) in glTF binary format and save it next to `index.html` as `planes_of_the_head_asaro.glb`.
+## Files
 
-### Run
-
-Double-click `start.bat` (or the "ShapesStudy" desktop shortcut). `launch.ps1` opens the viewer in its own
-Microsoft Edge app window, using a dedicated profile with file access enabled, and pins it **always on top**. This lets you
-keep it floating over Clip Studio Paint. Close the window to unpin it. No server or install is needed.
-
-### Features
-
-- Three tabs: 💡 Lights, 🗿 Pose & camera, 🎨 Look.
-- **Light ball:** a shaded sphere preview of all the lights. Drag on it to aim the selected light relative to your current
-  view. Dashed dots are lights behind the head. Shift + drag on the head does the same thing.
-- Up to 6 lights with brightness, color swatches and per-light shadows. The sun/spot type, distance and cone settings are under "More light options".
-- Lighting styles: Rembrandt, Loop, Split, Butterfly, Top, Under, Double rim, Three-point, Warm/cool.
-- Head pose sliders (turn / look up-down / tilt), a random pose button, camera angle presets and a perspective (lens) slider.
-- "See it as" modes: color, grayscale, or tones (2 = notan, up to 8), with contrast.
-- **📸 Reference photo:** open, paste (Ctrl+V) or drop a photo to see it as a ghost overlay or a corner thumbnail.
-  **Match pose + light** copies the head pose and the main light direction onto the 3D head.
-
-### How the photo match works
-
-Everything runs locally in the browser with MediaPipe Tasks Vision. The models (about 19 MB) are downloaded the first time you use the match and cached afterwards. Photos never leave the PC.
-
-1. **Find the head.** The Face Landmarker gives 478 3D face landmarks. If the face is too small to detect, as in a full-body shot, the Pose Landmarker finds the head first and the face is detected again on an upscaled crop.
-2. **Pose.** A face frame is built from the landmarks (cheek to cheek and chin to forehead), then corrected by a one-time calibration: the face AI is run on the 3D head itself, which removes the sculpture's own built-in tilt.
-3. **Main light.** Surface normals come from the face-mesh triangles. Brightness is sampled on the skin landmarks (eyes, brows and lips are excluded) and the model `brightness = ambient + k·max(0, n·L)` is fitted by searching about 1500 directions and solving `ambient` and `k` exactly for each, followed by a local refinement and one outlier-trimming pass. A plain linear fit was biased toward side light, because only the front of the face is visible and shadowed skin stays flat at the ambient level.
-4. **Ghost alignment.** The 3D head is rendered off-screen and analysed the same way, and the photo is scaled and moved to fit those landmarks.
-
-Self-test: open `index.html?selftest`. It renders the head at known poses and lights and logs `SELFTEST` lines with the errors. Last run: pose error about 2–7° per axis with the signs correct, and main-light error averaging about 9°. The plaster head is only recognised near-frontal, so large rotations cannot be self-tested; that is a limitation of testing on the sculpture, not of matching photos.
-- PNG export with the light markers hidden. Settings are saved in the browser between sessions.
-
-### Keys
-
-| Key | Action |
+| Path | What it is |
 | --- | --- |
-| Drag / right-drag / wheel | Orbit / pan / zoom |
-| Shift + drag | Move the selected light |
-| H | Hide the UI for a clean reference view |
-| P | Save a PNG |
-| R | Random head pose |
+| `krita-plugin/shapes_study/render.py` | Scene, lights and the software renderer |
+| `krita-plugin/shapes_study/ui.py` | Viewport, light ball and the Light / Pose / Look tabs (no Krita imports) |
+| `krita-plugin/shapes_study/docker.py` | Krita docker, saved settings, "Send to layer" |
+| `krita-plugin/shapes_study/mesh.py` | OBJ loader, bundled models, fallback head built in code |
+| `krita-plugin/shapes_study/guides.py` | Proportion guides read from a model's `*.guides.json` |
+| `krita-plugin/shapes_study/qt_compat.py` | PyQt5 / PyQt6 differences |
+| `krita-plugin/shapes_study/models/` | The head, the skull, the head's guides and the credits |
+| `krita-plugin/dev/preview.py` | Run the panel or a benchmark without Krita (needs PyQt5 or PyQt6) |
+| `krita-plugin/dev/blender_planar.py` | Make a planes model from a `.glb` with headless Blender |
+| `krita-plugin/dev/blender_guides.py` | Export guides drawn in Blender (boxes and circles) to `*.guides.json` |
+| `krita-plugin/dev/decimate_glb.py` | Plain triangle decimation of a `.glb` (needs numpy and fast-simplification) |
+| `krita-plugin/dev/build_zip.py` | Build the installable zip |
 
-### Notes
+To rebuild the models and the guides (Blender installed, the `.glb` files downloaded from Sketchfab, commands run
+from `krita-plugin/`):
 
-- The model is about 1M triangles. Each light that casts shadows renders it again, so turn shadows off on fill lights if the frame rate drops.
+```
+blender --background --factory-startup --python dev/blender_planar.py -- planes_of_the_head_asaro.glb out 12 --pre 20000
+blender --background --factory-startup --python dev/blender_planar.py -- skull_planes.glb out 8 --pre 5000 --turn 180
+blender --background planes_head_planar.blend --python dev/blender_guides.py -- "Planar 12 deg (2,565 planes)" shapes_study/models/planes_head.guides.json
+```
+
+Copy `out/planar_12.obj` to `shapes_study/models/planes_head.obj` and `out/planar_8.obj` to
+`shapes_study/models/skull_planes.obj`.
+
+## Credits
+
+- Head: "planes of the head Asaro" by IdonKorch
+  ([Sketchfab](https://sketchfab.com/3d-models/planes-of-the-head-asaro-a8949dea30ad48f5936c6c5848674858)),
+  licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified from 1,023,640 triangles into
+  2,565 planes.
+- Skull: "Skull Planes" by dorodo
+  ([Sketchfab](https://sketchfab.com/3d-models/skull-planes-2363b34481234eab996d6a5c3f7ee3fa)), licensed
+  [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/), reduced from 206,346 triangles to 2,744 faces.
+  The simplified version is shared with the author's permission.
 
 ## License
 
-The code is licensed under the [GNU General Public License v3.0](LICENSE): you can use, study, share and modify
-it, and any version you distribute must stay open under the same license.
+The code is licensed under the [GNU General Public License v3.0](LICENSE): you can use, study, share and modify it,
+and any version you distribute must stay open under the same license.
 
-The 3D models are not covered by that license. The bundled head is "planes of the head Asaro" by IdonKorch,
-licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The skull is "Skull Planes" by dorodo, licensed
-[CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/): its simplified version is only built locally and is
-not part of this repository. See
+The 3D models are not covered by that license; see the credits above and
 [`krita-plugin/shapes_study/models/CREDITS.txt`](krita-plugin/shapes_study/models/CREDITS.txt).

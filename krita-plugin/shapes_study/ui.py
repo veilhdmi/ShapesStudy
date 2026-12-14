@@ -450,10 +450,6 @@ class StudioPanel(QtWidgets.QWidget):
         color_row.addWidget(self.light_color)
         color_row.addStretch(1)
         col.addLayout(color_row)
-        self.shadow_check = QtWidgets.QCheckBox('Shadows')
-        self.shadow_check.setToolTip('Cast shadows from this light. Turn it off on fill lights.')
-        self.shadow_check.toggled.connect(self._set_shadows)
-        col.addWidget(self.shadow_check)
         col.addStretch(1)
         mid.addLayout(col, 1)
         v.addLayout(mid)
@@ -582,9 +578,6 @@ class StudioPanel(QtWidgets.QWidget):
         light = s.lights[s.selected]
         self.brightness.set_value(light.intensity * 100)
         self.light_color.set_rgb(light.color)
-        self.shadow_check.blockSignals(True)
-        self.shadow_check.setChecked(light.shadows)
-        self.shadow_check.blockSignals(False)
         self.add_button.setEnabled(len(s.lights) < MAX_LIGHTS)
         self.remove_button.setEnabled(len(s.lights) > 1)
         self.ball.refresh()
@@ -660,10 +653,6 @@ class StudioPanel(QtWidgets.QWidget):
 
     def _set_light_color(self, rgb):
         self.scene.lights[self.scene.selected].color = tuple(rgb)
-        self._changed(interactive=False)
-
-    def _set_shadows(self, on):
-        self.scene.lights[self.scene.selected].shadows = bool(on)
         self._changed(interactive=False)
 
     def _set_brightness(self, value):
@@ -782,8 +771,6 @@ class StudioPanel(QtWidgets.QWidget):
             return
         w, h = st['size']
         text = f'{st["quality"]} {st["total_ms"]:.0f} ms · {st["faces"]} faces'
-        if st['pieces']:
-            text += f' + {st["pieces"]} shadow pieces'
         self.stats_label.setText(text + f' · {w}×{h}px')
 
     # --- persistence ----------------------------------------------------------

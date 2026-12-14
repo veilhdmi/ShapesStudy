@@ -34,17 +34,6 @@ def main():
     if f'{PACKAGE}/' not in names or f'{PACKAGE}/__init__.py' not in names:
         raise SystemExit('The zip would not be recognized by Krita: missing package folder entry.')
     print(f'{os.path.getsize(target):,} bytes -> {target}')
-    no_derivatives = [name for name in names if name.endswith('.obj') and _no_derivatives(zf_path=target, name=name)]
-    if no_derivatives:
-        print('\nWARNING: this zip contains models under a NoDerivatives license (CC BY-ND), simplified for the '
-              'plugin:\n  ' + '\n  '.join(no_derivatives) + '\nUse it yourself, but do not publish it until the '
-              'authors allow it.')
-
-
-def _no_derivatives(zf_path, name):
-    with zipfile.ZipFile(zf_path) as zf:
-        head = zf.read(name)[:2000].decode('utf-8', 'replace')
-    return any(line.startswith('#') and 'License:' in line and '-ND' in line.upper() for line in head.splitlines())
 
 
 if __name__ == '__main__':
