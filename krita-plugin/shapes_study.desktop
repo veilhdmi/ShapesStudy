@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=shapes_study
+X-Python-2-Compatible=false
+X-Krita-Manual=Manual.html
+Name=ShapesStudy
+Comment=A lit 3D planes-of-the-head reference in a docker. Free, light on resources, no OpenGL needed.
