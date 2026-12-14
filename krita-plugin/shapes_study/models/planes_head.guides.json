@@ -1,0 +1,41 @@
+{
+ "about": "Proportion guides drawn over \"Planar 12 deg (2,565 planes)\" in Blender; OBJ frame (Y up, face toward +Z).",
+ "box": [
+  [
+   -0.40136,
+   -0.44992,
+   0.48686
+  ],
+  [
+   0.37864,
+   0.73008,
+   1.40686
+  ]
+ ],
+ "levels": [
+  -0.17731,
+  0.10246,
+  0.38246,
+  0.6623
+ ],
+ "circles": [
+  {
+   "center": [
+    0.37645,
+    0.36253,
+    0.82755
+   ],
+   "radius": 0.34,
+   "axis": "x"
+  },
+  {
+   "center": [
+    -0.40263,
+    0.36253,
+    0.82755
+   ],
+   "radius": 0.34,
+   "axis": "x"
+  }
+ ]
+}

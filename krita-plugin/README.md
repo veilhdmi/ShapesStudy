@@ -3,6 +3,11 @@
 A free Krita docker that shows a lit 3D planes-of-the-head reference next to your canvas. It is written for modest
 PCs: pure Python and QPainter, no OpenGL, no browser and no extra installs.
 
+- **Models:** a menu next to "Send to layer" switches between the planes head, a skull and your own OBJ.
+- **Proportion guides:** a box around the head with the thirds (hairline, brow, nose base, chin) and the cranium
+  circles on its sides. They follow the head pose; lines hidden behind the box are dashed. They were drawn in Blender
+  over the head and exported with `dev/blender_guides.py`, so they can be redrawn without touching the code.
+
 ## Install
 
 1. In Krita: **Tools > Scripts > Import Python Plugin from File…** and pick `dist/shapes_study.zip`.
@@ -48,10 +53,12 @@ Measured outside Krita (`dev/preview.py --bench`; the numbers vary between runs)
 | `shapes_study/render.py` | Scene, lights, shadow maps and the software renderer |
 | `shapes_study/ui.py` | Viewport, light ball and the Light / Pose / Look tabs (no Krita imports) |
 | `shapes_study/docker.py` | Krita docker, saved settings, "Send to layer" |
-| `shapes_study/mesh.py` | OBJ loader, bundled head, fallback head built in code |
+| `shapes_study/mesh.py` | OBJ loader, bundled models, fallback head built in code |
+| `shapes_study/guides.py` | Proportion guides read from a model's `*.guides.json` |
 | `shapes_study/qt_compat.py` | PyQt5 / PyQt6 differences |
 | `dev/preview.py` | Run the panel or a benchmark without Krita (needs PyQt5 or PyQt6) |
-| `dev/blender_planar.py` | Make a planes model from a `.glb` with headless Blender (used for the default head) |
+| `dev/blender_planar.py` | Make a planes model from a `.glb` with headless Blender (used for the head and the skull) |
+| `dev/blender_guides.py` | Export guides drawn in Blender (boxes and circles) to `*.guides.json` |
 | `dev/decimate_glb.py` | Plain triangle decimation of a `.glb` (needs numpy and fast-simplification) |
 | `dev/build_zip.py` | Build the installable zip |
 
@@ -62,12 +69,24 @@ Default model: "planes of the head Asaro" by IdonKorch
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified from 1,023,640 triangles into 2,565
 planes.
 
-To rebuild it (Blender installed):
+Skull: "Skull Planes" by dorodo
+([Sketchfab](https://sketchfab.com/3d-models/skull-planes-2363b34481234eab996d6a5c3f7ee3fa)), licensed
+[CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/), reduced from 206,346 triangles to 2,744 faces.
+Because of the NoDerivatives clause, the simplified skull is not in this repository: it is rebuilt locally, and
+`dev/build_zip.py` warns when a zip contains it. Do not publish such a zip without the author's permission.
+
+To rebuild the models and the guides (Blender installed; the `.glb` files are downloaded from Sketchfab):
 
 ```
 blender --background --factory-startup --python dev/blender_planar.py -- ../planes_of_the_head_asaro.glb out 12 --pre 20000
+blender --background --factory-startup --python dev/blender_planar.py -- ../skull_planes.glb out 8 --pre 5000 --turn 180
+blender --background ../blender/planes_head_planar.blend --python dev/blender_guides.py -- "Planar 12 deg (2,565 planes)" shapes_study/models/planes_head.guides.json
 ```
+
+Copy `out/planar_12.obj` to `shapes_study/models/planes_head.obj` and `out/planar_8.obj` to
+`shapes_study/models/skull_planes.obj`.
 
 ## License
 
-Code: [GPL-3.0](../LICENSE). Bundled model: CC BY 4.0 (see `shapes_study/models/CREDITS.txt`).
+Code: [GPL-3.0](../LICENSE). Head model: CC BY 4.0. Skull model: CC BY-ND 4.0 (local builds only). See
+`shapes_study/models/CREDITS.txt`.

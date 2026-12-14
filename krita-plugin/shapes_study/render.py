@@ -18,7 +18,8 @@ from collections import Counter
 from math import atan, tan, sin, cos, radians, sqrt
 from time import perf_counter
 
-from .qt_compat import QtCore, QtGui, ANTIALIAS, NO_PEN, FMT_RGB32, FMT_ARGB32_PRE, TRANSPARENT, image_bytes
+from .qt_compat import (QtCore, QtGui, ANTIALIAS, NO_PEN, DASH_LINE, FMT_RGB32, FMT_ARGB32_PRE, TRANSPARENT,
+                        image_bytes)
 from . import vec as V
 
 WHITE = (1.0, 1.0, 1.0)
@@ -44,6 +45,8 @@ PRESETS = {
 }
 
 MODES = ('color', 'gray', 'tones')
+GUIDE_COLORS = {'box': (80, 200, 255), 'circle': (255, 196, 70)}
+GUIDE_ALPHA = {True: 230, False: 110}   # line in front / hidden behind the guide box
 SMALL_FACE_PX = 16   # faces smaller than this in a shadow map are sampled, not pixel-counted
 
 
@@ -82,6 +85,7 @@ class Scene:
         self.albedo = (0.86, 0.84, 0.80)
         self.background = (0.17, 0.17, 0.18)
         self.mode, self.tones, self.contrast = 'color', 3, 1.0
+        self.show_guides = True                   # proportion guides, on models that have them
         self.lights, self.selected = [], 0
         self.apply_preset('Rembrandt')
 
@@ -127,12 +131,13 @@ class Scene:
 
     # --- persistence --------------------------------------------------------
     _FIELDS = ('model_turn', 'turn', 'look', 'tilt', 'az', 'el', 'zoom', 'pan_x', 'pan_y', 'lens',
-               'ambient', 'mode', 'tones', 'contrast', 'selected')
+               'ambient', 'mode', 'tones', 'contrast', 'selected', 'show_guides')
 
     def to_dict(self):
         d = {name: getattr(self, name) for name in self._FIELDS}
         d.update(albedo=list(self.albedo), background=list(self.background),
-                 lights=[light.to_dict() for light in self.lights], model_path=self.mesh.source)
+                 lights=[light.to_dict() for light in self.lights], model_path=self.mesh.source,
+                 model_key=self.mesh.key)
         return d
 
     def load_dict(self, d):
@@ -268,6 +273,7 @@ class Renderer:
         self.scene = scene
         self.stats = {}
         self._lut_key = self._lut = None
+        self._guide_pens = {}
         self.invalidate_mesh()
 
     def invalidate_mesh(self):
@@ -541,9 +547,50 @@ class Renderer:
                     painter.setPen(pen)
                     painter.drawPolygon(QPolygonF([project(p0), project(p1), project(p2)]))
                 pieces += len(extra)
+        guides = s.mesh.guides if s.show_guides else None
+        if guides is not None:
+            self._draw_guides(painter, guides, (ex, ey, ez), project, max(1.0, short / 360.0), final)
         painter.end()
         t2 = perf_counter()
         self.stats = {'quality': quality, 'size': (width, height), 'faces': len(order),
                       'pieces': pieces, 'shade_ms': (t1 - t0) * 1000.0, 'draw_ms': (t2 - t1) * 1000.0,
                       'total_ms': (t2 - t0) * 1000.0}
         return image
+
+    def _draw_guides(self, painter, guides, eye, project, width, antialias):
+        """Proportion guides over the frame: solid where their side of the guide box faces the
+        camera, dashed and fainter where the box hides them."""
+        (a, b, c), (d, e, f), (g, h, i) = self.scene.head_matrix()
+
+        def rotate(p):
+            x, y, z = p
+            return (a * x + b * y + c * z, d * x + e * y + f * z, g * x + h * y + i * z)
+
+        segments, side_points, side_normals = guides.transformed(rotate)
+        ex, ey, ez = eye
+        facing = [(p[0] - ex) * n[0] + (p[1] - ey) * n[1] + (p[2] - ez) * n[2] < 0.0
+                  for p, n in zip(side_points, side_normals)]
+        painter.save()
+        if antialias:
+            painter.setRenderHint(ANTIALIAS)
+        for front in (False, True):  # hidden lines first, so visible ones stay on top
+            lines = {}
+            for p0, p1, sides, kind in segments:
+                if any(facing[k] for k in sides) == front:
+                    lines.setdefault(kind, []).append(QtCore.QLineF(project(p0), project(p1)))
+            for kind, group in lines.items():
+                painter.setPen(self._guide_pen(kind, front, width))
+                painter.drawLines(group)
+        painter.restore()
+
+    def _guide_pen(self, kind, front, width):
+        key = (kind, front, width)
+        pen = self._guide_pens.get(key)
+        if pen is None:
+            if len(self._guide_pens) > 32:
+                self._guide_pens.clear()
+            r, g, b = GUIDE_COLORS.get(kind, GUIDE_COLORS['box'])
+            color = QtGui.QColor(r, g, b, GUIDE_ALPHA[front])
+            pen = QtGui.QPen(color, width) if front else QtGui.QPen(color, width * 0.8, DASH_LINE)
+            self._guide_pens[key] = pen
+        return pen

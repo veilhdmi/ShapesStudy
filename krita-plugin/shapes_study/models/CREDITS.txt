@@ -7,3 +7,16 @@ Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Changes: reduced from 1,023,640 triangles to 20,000 (Blender collapse decimation), then faces
 meeting at less than 12 degrees merged into flat planes (Blender planar decimation): 2,565 planes.
 Duplicate vertices welded, materials and normals removed.
+
+planes_head.guides.json: proportion guides (head box, thirds, cranium circles) drawn in Blender over the
+simplified head for ShapesStudy, exported with dev/blender_guides.py.
+
+skull_planes.obj
+"Skull Planes" by dorodo
+https://sketchfab.com/3d-models/skull-planes-2363b34481234eab996d6a5c3f7ee3fa
+Licensed under CC BY-ND 4.0: https://creativecommons.org/licenses/by-nd/4.0/
+
+Changes: reduced from 206,346 triangles to 5,000 (Blender collapse decimation), then faces meeting at
+less than 8 degrees merged into flat planes: 2,744 faces. Turned 180 degrees to face the front.
+The ND (NoDerivatives) license does not allow sharing this simplified version without the author's
+permission, so it is kept out of the repository and out of public releases until dorodo agrees.

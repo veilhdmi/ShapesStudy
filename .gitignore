@@ -5,6 +5,9 @@
 *.blend1
 blender/
 
+# Simplified skull: its source is CC BY-ND (no derivatives), so it is not shared without the author's permission.
+krita-plugin/shapes_study/models/skull_planes.obj
+
 # Build output: the installable zip is published as a GitHub Release asset.
 krita-plugin/dist/
 

@@ -1,4 +1,4 @@
-"""Meshes: a built-in low-poly head and a minimal OBJ loader.
+"""Meshes: the bundled models, a minimal OBJ loader and a fallback head built in code.
 
 Convention: +Y is up and the face looks toward +Z, which matches a default Blender
 OBJ export (Forward -Z, Up Y) of a head modelled facing the Front view.
@@ -7,14 +7,21 @@ import os
 from math import sin, cos, exp, pi
 
 from . import vec as V
+from .guides import load_guides
 
 TARGET_EXTENT = 2.5  # every mesh is rescaled so its largest side is this long
 
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models')
-DEFAULT_MODEL = os.path.join(_MODELS, 'planes_head.obj')
-DEFAULT_DRAFT = os.path.join(_MODELS, 'planes_head_draft.obj')  # optional lighter version for dragging
-DEFAULT_NAME = 'Planes head'
-DEFAULT_CREDIT = '"planes of the head Asaro" by IdonKorch, CC BY 4.0 (simplified into planes)'
+
+# Bundled models: key, menu name, file in models/, credit. A model whose file is missing is
+# left out of the menu. Proportion guides come from an optional "<file>.guides.json".
+BUILTIN_MODELS = [
+    ('head', 'Head', 'planes_head.obj',
+     '"planes of the head Asaro" by IdonKorch, CC BY 4.0 (simplified into planes)'),
+    ('skull', 'Skull', 'skull_planes.obj',
+     '"Skull Planes" by dorodo, CC BY-ND 4.0 (simplified)'),
+]
+DEFAULT_KEY = 'head'
 
 
 class Mesh:
@@ -25,8 +32,10 @@ class Mesh:
     def __init__(self, verts, faces, name, source=None, frame=None):
         self.name = name
         self.source = source   # file path of a user model; None for the bundled ones
+        self.key = None        # BUILTIN_MODELS key of a bundled model
         self.credit = None
         self.draft = None      # optional lighter Mesh drawn while the user drags
+        self.guides = None     # optional proportion guides (guides.Guides)
         self.verts, polygons, self.frame = self._normalized(verts, faces, frame)
         self.faces, self.normals, self.centroids = [], [], []
         self.plane_of = []     # face index -> index of the plane (source polygon) it belongs to
@@ -135,7 +144,7 @@ def _convex_pieces(pts, normal):
     return tris
 
 
-def load_obj(path, frame=None):
+def load_obj(path, frame=None, guides=True):
     verts, faces = [], []
     with open(path, 'r', encoding='utf-8', errors='replace') as handle:
         for line in handle:
@@ -150,21 +159,42 @@ def load_obj(path, frame=None):
                 if len(face) >= 3:
                     faces.append(face)
     name = os.path.splitext(os.path.basename(path))[0]
-    return Mesh(verts, faces, name, source=path, frame=frame)
+    mesh = Mesh(verts, faces, name, source=path, frame=frame)
+    if guides:
+        mesh.guides = load_guides(path, mesh.frame)
+    return mesh
+
+
+def builtin_models():
+    """(key, menu name) of the bundled models that are installed."""
+    return [(key, name) for key, name, filename, _ in BUILTIN_MODELS
+            if os.path.isfile(os.path.join(_MODELS, filename))]
+
+
+def load_builtin(key=DEFAULT_KEY):
+    """A bundled model (with its lighter "_draft.obj" version if there is one). Falls back to
+    the default head, and to the simple head built in code if no model file is installed."""
+    entries = {entry[0]: entry for entry in BUILTIN_MODELS}
+    for k in (key, DEFAULT_KEY):
+        if k not in entries:
+            continue
+        _, name, filename, credit = entries[k]
+        path = os.path.join(_MODELS, filename)
+        try:
+            mesh = load_obj(path)
+        except (OSError, ValueError, IndexError):
+            continue
+        mesh.name, mesh.source, mesh.key, mesh.credit = name, None, k, credit
+        try:
+            mesh.draft = load_obj(os.path.splitext(path)[0] + '_draft.obj', frame=mesh.frame, guides=False)
+        except (OSError, ValueError, IndexError):
+            mesh.draft = None
+        return mesh
+    return simple_head()
 
 
 def default_head():
-    """The bundled planes head (detailed + draft versions), or the simple head if the files are missing."""
-    try:
-        mesh = load_obj(DEFAULT_MODEL)
-    except (OSError, ValueError):
-        return simple_head()
-    mesh.name, mesh.source, mesh.credit = DEFAULT_NAME, None, DEFAULT_CREDIT
-    try:
-        mesh.draft = load_obj(DEFAULT_DRAFT, frame=mesh.frame)
-    except (OSError, ValueError):
-        mesh.draft = None
-    return mesh
+    return load_builtin(DEFAULT_KEY)
 
 
 # ---------------------------------------------------------------------------
