@@ -11,9 +11,9 @@ PCs: pure Python and QPainter, no OpenGL, no browser and no extra installs.
     <td><img src="docs/demo-3.png" alt="Demo 3" width="100%"></td>
   </tr>
   <tr>
-    <td align="center">Caption 1</td>
-    <td align="center">Caption 2</td>
-    <td align="center">Caption 3</td>
+    <td align="center">SS 1</td>
+    <td align="center">SS 2</td>
+    <td align="center">SS 3</td>
   </tr>
 </table>
 
@@ -99,7 +99,7 @@ Copy `out/planar_12.obj` to `shapes_study/models/planes_head.obj` and `out/plana
   2,565 planes.
 - Skull: "Skull Planes" by dorodo
   ([Sketchfab](https://sketchfab.com/3d-models/skull-planes-2363b34481234eab996d6a5c3f7ee3fa)), licensed
-  [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/), reduced from 206,346 triangles to 2,744 faces.
+  [CC BY 4.0](https://creativecommons.org/licenses/by-nd/4.0/), reduced from 206,346 triangles to 2,744 faces.
   The simplified version is shared with the author's permission.
 
 ## License
