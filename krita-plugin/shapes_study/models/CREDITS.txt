@@ -18,5 +18,5 @@ Licensed under CC BY-ND 4.0: https://creativecommons.org/licenses/by-nd/4.0/
 
 Changes: reduced from 206,346 triangles to 5,000 (Blender collapse decimation), then faces meeting at
 less than 8 degrees merged into flat planes: 2,744 faces. Turned 180 degrees to face the front.
-The ND (NoDerivatives) license does not allow sharing this simplified version without the author's
-permission, so it is kept out of the repository and out of public releases until dorodo agrees.
+This simplified version is shared with the author's permission (granted 2026-12-14), as the
+ND (NoDerivatives) license requires.
