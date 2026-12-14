@@ -1,0 +1,12 @@
+# Third-party source model and Blender working files: not redistributed here.
+# The Krita plugin ships its own simplified model (krita-plugin/shapes_study/models/).
+*.glb
+*.blend
+*.blend1
+blender/
+
+# Build output: the installable zip is published as a GitHub Release asset.
+krita-plugin/dist/
+
+__pycache__/
+*.pyc
